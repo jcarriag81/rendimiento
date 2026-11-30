@@ -445,6 +445,210 @@ dash.draw('leg-vfc', el => SP.legend(el, [['VFC semanal (ms)', SP.col(3)], ['Sue
 dash.draw('vfc', el => { const s = desde1a();
   SP.line(el, [{name: 'VFC semanal', color: SP.col(3), points: dser('vfc_semanal', s)}, {name: 'Sueño', color: SP.col(4), points: (dash.data('serie').data || []).filter(r => r.sueno7 !== null).map(r => ({x: SP.P(r.fecha), y: r.sueno7}))}], {zero: true, label: 'VFC semanal y puntaje de sueño'}); });
 
+// ------------------------------------------------------------ menú lateral
+function iniciarMenu() {
+  const nav = document.getElementById('sidebar'), btn = document.getElementById('menu-btn');
+  nav.hidden = false; btn.hidden = false;
+  btn.addEventListener('click', () => document.body.classList.toggle('menu-abierto'));
+  const links = [...nav.querySelectorAll('a[href^="#"]')];
+  links.forEach(a => a.addEventListener('click', () => document.body.classList.remove('menu-abierto')));
+  const secciones = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+  const obs = new IntersectionObserver(ents => {
+    ents.forEach(e => {
+      if (!e.isIntersecting) return;
+      links.forEach(a => a.classList.toggle('activo', a.getAttribute('href') === '#' + e.target.id));
+    });
+  }, {rootMargin: '-35% 0px -60% 0px'});
+  secciones.forEach(s => obs.observe(s));
+}
+
+// ------------------------------------------------------------ buscador de actividades
+function iniciarExplorador() {
+  const sinTilde = s => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const fLarga = tl.utcFormat('%a %d %b %Y');
+  const hms = m => { if (m === null) return '—'; const s = Math.round(m * 60), h = Math.floor(s / 3600), mi = Math.floor(s % 3600 / 60), se = s % 60;
+    return (h ? h + ':' + String(mi).padStart(2, '0') : String(mi)) + ':' + String(se).padStart(2, '0'); };
+  const ritmoTxt = v => { if (v === null) return '—'; const s = Math.round(v * 60); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ' /km'; };
+  const filas = (DATA.actividades || []).map(r => {
+    const dist = num(r.dist_km), mov = num(r.mov_min) || num(r.dur_min);
+    const t = mov && mov > 0 ? mov : null;
+    return Object.assign({}, r, {
+      _fecha: F(r.fecha), _texto: sinTilde([r.nombre, r.deporte, r.tipo].join(' ')),
+      _tiempo: t, _dist: dist && dist > 0 ? dist : null, _des: num(r.desnivel_m) || null,
+      _vel: dist > 0 && t ? dist / (t / 60) : null,
+      _ritmo: dist > 0.3 && t && ['Running', 'Trekking'].includes(r.deporte) ? t / dist : null,
+      _fc: num(r.fc_media), _fcmax: num(r.fc_max), _teaer: num(r.te_aer), _teana: num(r.te_ana),
+      _carga: num(r.carga), _kcal: num(r.kcal)
+    });
+  });
+  const COLS = [
+    {k: '_fecha', t: 'Fecha', f: r => fLarga(r._fecha), izq: true},
+    {k: 'nombre', t: 'Nombre', f: r => r.nombre || '—', izq: true, cls: 'ex-nombre'},
+    {k: 'deporte', t: 'Deporte', f: r => r.deporte, izq: true, chip: true},
+    {k: 'tipo', t: 'Tipo', f: r => (r.tipo || '').replace(/_/g, ' '), izq: true, cls: 'ex-tipo'},
+    {k: '_tiempo', t: 'Tiempo en mov.', f: r => hms(r._tiempo)},
+    {k: '_dist', t: 'Distancia', f: r => r._dist === null ? '—' : SP.f2(r._dist) + ' km'},
+    {k: '_des', t: 'Desnivel', f: r => r._des === null ? '—' : SP.f0(r._des) + ' m'},
+    {k: '_vel', t: 'Vel. media', f: r => r._vel === null ? '—' : SP.f1(r._vel) + ' km/h'},
+    {k: '_ritmo', t: 'Ritmo', f: r => ritmoTxt(r._ritmo)},
+    {k: '_fc', t: 'FC media', f: r => r._fc === null ? '—' : SP.f0(r._fc) + ' lpm'},
+    {k: '_fcmax', t: 'FC máx', f: r => r._fcmax === null ? '—' : SP.f0(r._fcmax)},
+    {k: '_teaer', t: 'TE aer.', f: r => r._teaer === null ? '—' : SP.f1(r._teaer)},
+    {k: '_teana', t: 'TE anaer.', f: r => r._teana === null ? '—' : SP.f1(r._teana)},
+    {k: '_carga', t: 'Carga', f: r => r._carga === null ? '—' : SP.f0(r._carga)},
+    {k: '_kcal', t: 'kcal', f: r => r._kcal === null ? '—' : SP.f0(r._kcal)}
+  ];
+  const POR_PAGINA = 50;
+  const st = {q: '', deportes: new Set(), desde: '', hasta: '', dmin: null, emin: null, tmin: null, orden: '_fecha', dir: -1, pagina: 0, abierta: null};
+  const $ = id => document.getElementById(id);
+  const fin = finDe(DATA.diario || []) || d3.max(filas, r => r.fecha);
+
+  // Chips de deporte
+  const presentes = SPORTS.filter(s => filas.some(r => r.deporte === s));
+  const chips = $('ex-deportes');
+  chips.replaceChildren(...presentes.map(s => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'ex-chip'; b.dataset.dep = s;
+    const i = document.createElement('i'); i.style.background = SP.col(SPORTS.indexOf(s)); b.append(i, s);
+    b.addEventListener('click', () => { st.deportes.has(s) ? st.deportes.delete(s) : st.deportes.add(s); b.classList.toggle('on'); st.pagina = 0; render(); });
+    return b;
+  }));
+  // Rangos rápidos
+  document.querySelectorAll('.ex-rango button').forEach(b => b.addEventListener('click', () => {
+    const f = F(fin), r = b.dataset.rango;
+    let desde = '';
+    if (r === 'todo') desde = '';
+    else if (r === 'anio') desde = FK(d3.utcYear.floor(f));
+    else desde = FK(d3.utcDay.offset(f, -(+r - 1)));
+    st.desde = desde; st.hasta = r === 'todo' ? '' : fin; $('ex-desde').value = st.desde; $('ex-hasta').value = st.hasta;
+    document.querySelectorAll('.ex-rango button').forEach(x => x.classList.toggle('on', x === b));
+    st.pagina = 0; render();
+  }));
+  const enlazar = (id, campo, numerico) => $(id).addEventListener('input', e => {
+    const v = e.target.value;
+    st[campo] = numerico ? (v === '' ? null : +v) : v;
+    if (campo === 'desde' || campo === 'hasta') document.querySelectorAll('.ex-rango button').forEach(x => x.classList.remove('on'));
+    st.pagina = 0; render();
+  });
+  enlazar('ex-q', 'q'); enlazar('ex-desde', 'desde'); enlazar('ex-hasta', 'hasta');
+  enlazar('ex-dmin', 'dmin', true); enlazar('ex-emin', 'emin', true); enlazar('ex-tmin', 'tmin', true);
+  $('ex-limpiar').addEventListener('click', () => {
+    Object.assign(st, {q: '', deportes: new Set(), desde: '', hasta: '', dmin: null, emin: null, tmin: null, pagina: 0, abierta: null});
+    ['ex-q', 'ex-desde', 'ex-hasta', 'ex-dmin', 'ex-emin', 'ex-tmin'].forEach(id => { $(id).value = ''; });
+    chips.querySelectorAll('.ex-chip').forEach(c => c.classList.remove('on'));
+    document.querySelectorAll('.ex-rango button').forEach(x => x.classList.toggle('on', x.dataset.rango === 'todo'));
+    render();
+  });
+
+  // Encabezados ordenables
+  const thead = $('ex-tabla').querySelector('thead');
+  const trh = document.createElement('tr');
+  COLS.forEach(c => {
+    const th = document.createElement('th'); th.className = c.izq ? 'izq' : '';
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = c.t; b.dataset.k = c.k;
+    b.addEventListener('click', () => {
+      if (st.orden === c.k) st.dir = -st.dir; else { st.orden = c.k; st.dir = c.izq && c.k !== '_fecha' ? 1 : -1; }
+      st.pagina = 0; render();
+    });
+    th.appendChild(b); trh.appendChild(th);
+  });
+  thead.replaceChildren(trh);
+
+  function filtrar() {
+    const toks = sinTilde(st.q).split(/\s+/).filter(Boolean);
+    return filas.filter(r =>
+      (!toks.length || toks.every(t => r._texto.includes(t))) &&
+      (!st.deportes.size || st.deportes.has(r.deporte)) &&
+      (!st.desde || r.fecha >= st.desde) && (!st.hasta || r.fecha <= st.hasta) &&
+      (st.dmin === null || (r._dist || 0) >= st.dmin) &&
+      (st.emin === null || (r._des || 0) >= st.emin) &&
+      (st.tmin === null || (r._tiempo || 0) >= st.tmin));
+  }
+  function ordenar(v) {
+    const k = st.orden, d = st.dir;
+    return v.slice().sort((a, b) => {
+      const x = a[k], y = b[k];
+      const nx = x === null || x === undefined || x === '', ny = y === null || y === undefined || y === '';
+      if (nx && ny) return 0; if (nx) return 1; if (ny) return -1;
+      if (x instanceof Date) return d * (x - y);
+      if (typeof x === 'string') return d * x.localeCompare(y, 'es');
+      return d * (x - y);
+    });
+  }
+  let actual = [];
+  function render() {
+    actual = ordenar(filtrar());
+    thead.querySelectorAll('button').forEach(b => { b.classList.toggle('orden', b.dataset.k === st.orden); b.dataset.dir = b.dataset.k === st.orden ? (st.dir > 0 ? '▲' : '▼') : ''; });
+    // Resumen
+    const n = actual.length, horas = d3.sum(actual, r => r._tiempo || 0) / 60, km = d3.sum(actual, r => r._dist || 0), des = d3.sum(actual, r => r._des || 0);
+    const conFc = actual.filter(r => r._fc && r._tiempo), fcMed = d3.sum(conFc, r => r._tiempo) ? d3.sum(conFc, r => r._fc * r._tiempo) / d3.sum(conFc, r => r._tiempo) : null;
+    $('ex-resumen').replaceChildren(...[
+      [SP.f0(n), n === 1 ? 'actividad' : 'actividades'], [SP.f1(horas), 'horas en movimiento'], [SP.f0(km), 'km'],
+      [SP.f0(des), 'm de desnivel'], [fcMed ? SP.f0(fcMed) : '—', 'lpm de FC media']
+    ].map(([v, l]) => { const d = document.createElement('div'); const b = document.createElement('b'); b.textContent = v; d.append(b, ' ' + l); return d; }));
+    // Página
+    const paginas = Math.max(1, Math.ceil(n / POR_PAGINA));
+    st.pagina = Math.min(st.pagina, paginas - 1);
+    const vista = actual.slice(st.pagina * POR_PAGINA, (st.pagina + 1) * POR_PAGINA);
+    const tb = $('ex-tabla').querySelector('tbody');
+    tb.replaceChildren();
+    if (!vista.length) {
+      const tr = document.createElement('tr'), td = document.createElement('td'); td.colSpan = COLS.length; td.className = 'ex-vacio';
+      td.textContent = 'Ninguna actividad cumple los filtros.'; tr.appendChild(td); tb.appendChild(tr);
+    }
+    vista.forEach(r => {
+      const tr = document.createElement('tr'); tr.className = 'ex-fila' + (st.abierta === r.id ? ' abierta' : '');
+      COLS.forEach(c => {
+        const td = document.createElement('td'); if (c.izq) td.className = 'izq ' + (c.cls || '');
+        if (c.chip) { const i = document.createElement('i'); i.className = 'ex-punto'; i.style.background = SP.col(SPORTS.indexOf(r.deporte)); td.append(i, c.f(r)); }
+        else td.textContent = c.f(r);
+        tr.appendChild(td);
+      });
+      tr.addEventListener('click', () => { st.abierta = st.abierta === r.id ? null : r.id; render(); });
+      tb.appendChild(tr);
+      if (st.abierta === r.id) tb.appendChild(detalle(r));
+    });
+    // Paginación
+    const pag = $('ex-pag'); pag.replaceChildren();
+    if (paginas > 1) {
+      const mk = (txt, p, dis) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.disabled = dis; b.addEventListener('click', () => { st.pagina = p; render(); $('actividades').scrollIntoView({block: 'start'}); }); return b; };
+      const s = document.createElement('span'); s.textContent = `Página ${st.pagina + 1} de ${paginas} · ${SP.f0(n)} actividades`;
+      pag.append(mk('‹ Anterior', st.pagina - 1, st.pagina === 0), s, mk('Siguiente ›', st.pagina + 1, st.pagina >= paginas - 1));
+    }
+  }
+  function detalle(r) {
+    const tr = document.createElement('tr'); tr.className = 'ex-detalle';
+    const td = document.createElement('td'); td.colSpan = COLS.length;
+    const z = [1, 2, 3, 4, 5].map(i => num(r['z' + i]) || 0), tz = d3.sum(z);
+    const box = document.createElement('div'); box.className = 'ex-det';
+    const izq = document.createElement('div');
+    const h = document.createElement('div'); h.className = 'sp-lab'; h.textContent = 'Tiempo por zona de frecuencia cardíaca';
+    izq.appendChild(h);
+    if (tz) {
+      const barra = document.createElement('div'); barra.className = 'ex-zbar';
+      const zcol = ['#5E5C56', '#6A9BCC', '#5FAE9B', '#E0B252', '#D97757'];
+      z.forEach((m, i) => { if (!m) return; const s = document.createElement('span'); s.style.width = (m / tz * 100) + '%'; s.style.background = zcol[i]; s.title = `Z${i + 1}: ${hms(m)}`; barra.appendChild(s); });
+      const ley = document.createElement('div'); ley.className = 'ex-zley';
+      ley.textContent = z.map((m, i) => `Z${i + 1} ${hms(m)} (${Math.round(m / tz * 100)} %)`).join(' · ');
+      izq.append(barra, ley);
+    } else { const p = document.createElement('div'); p.className = 'sp-note'; p.textContent = 'Sin datos de zonas para esta actividad.'; izq.appendChild(p); }
+    const der = document.createElement('dl'); der.className = 'ex-datos';
+    [['Duración total', hms(num(r.dur_min))], ['Potencia media', num(r.potencia) ? SP.f0(num(r.potencia)) + ' W' : '—'],
+     ['Esfuerzo percibido', num(r.rpe) ? SP.f0(num(r.rpe) / 10) + ' / 10' : '—'], ['VO2máx', num(r.vo2) ? SP.f0(num(r.vo2)) : '—'],
+     ['Fuente', r.fuente || '—'], ['ID', r.id]].forEach(([k, v]) => { const dt = document.createElement('dt'); dt.textContent = k; const dd = document.createElement('dd'); dd.textContent = v; der.append(dt, dd); });
+    box.append(izq, der); td.appendChild(box); tr.appendChild(td);
+    return tr;
+  }
+  $('ex-csv').addEventListener('click', () => {
+    const cols = (DATA.actividades.columns || Object.keys(DATA.actividades[0] || {}));
+    const csv = d3.csvFormat(actual.map(r => Object.fromEntries(cols.map(c => [c, r[c]]))), cols);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['﻿' + csv], {type: 'text/csv;charset=utf-8'}));
+    a.download = `actividades_${FK(new Date())}.csv`; document.body.appendChild(a); a.click(); a.remove();
+  });
+  document.querySelector('.ex-rango button[data-rango="todo"]').classList.add('on');
+  render();
+}
+
 // ------------------------------------------------------------ descifrado y arranque
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function descifrar(pass, pkg) {
@@ -464,6 +668,8 @@ function arrancar(datos) {
   calcular();
   window.__SP_LISTO = true;
   dibujar();
+  iniciarMenu();
+  iniciarExplorador();
   let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(dibujar, 150); });
   const s = document.getElementById('esc-tipo'); if (s) s.addEventListener('change', () => redibujar('esc-grados'));
 }

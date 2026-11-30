@@ -62,10 +62,78 @@ a{color:var(--acento)}
 .sp-details dl{font-size:var(--fs-caption);line-height:1.5}
 .sp-details dt{font-weight:600;margin-top:var(--gap-sm)}
 .sp-details dd{margin:0;color:var(--color-fg-muted)}
+
+[hidden]{display:none!important}
+.sp-top{display:flex;align-items:center;gap:10px}
+#menu-btn{display:none;background:none;border:1px solid var(--color-border-line);color:var(--color-fg);border-radius:6px;padding:3px 9px;font-size:16px;cursor:pointer}
+.layout{display:flex;align-items:flex-start}
+#sidebar{position:sticky;top:0;height:100vh;flex:0 0 220px;overflow-y:auto;background:#191918;border-right:1px solid var(--color-border-line);padding:18px 10px}
+#sidebar .nav-tit{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--color-fg-muted);margin:4px 10px 10px}
+#sidebar a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;color:var(--color-fg-muted);text-decoration:none;font-size:14px;margin-bottom:2px}
+#sidebar a:hover{background:#252523;color:var(--color-fg)}
+#sidebar a.activo{background:var(--color-panel);color:var(--color-fg)}
+#sidebar a.activo .ico{color:var(--acento)}
+#sidebar .ico{width:18px;text-align:center;font-size:14px}
+#sidebar hr{border:0;border-top:1px solid var(--color-border-line);margin:12px 6px}
+.layout main{flex:1;min-width:0}
+@media (max-width:900px){
+  #menu-btn{display:inline-block}
+  #sidebar{position:fixed;left:0;top:0;z-index:30;transform:translateX(-100%);transition:transform .2s ease;box-shadow:0 0 30px rgba(0,0,0,.5)}
+  body.menu-abierto #sidebar{transform:none}
+}
+html{scroll-behavior:smooth} .sp-sec,header#resumen{scroll-margin-top:16px}
+/* Buscador */
+.ex-filtros{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.ex-filtros label{display:flex;flex-direction:column;gap:4px;font-size:var(--fs-caption);color:var(--color-fg-muted)}
+.ex-filtros input{background:var(--color-panel);color:var(--color-fg);border:1px solid var(--color-border-line);border-radius:8px;padding:8px 10px;font-size:14px;color-scheme:dark}
+.ex-filtros input[type=number]{width:120px}
+#ex-q{flex:1 1 280px;min-width:220px}
+.ex-btn,.ex-rango button,.ex-pag button,.ex-chip{background:var(--color-panel);color:var(--color-fg);border:1px solid var(--color-border-line);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer}
+.ex-btn{border-radius:8px;padding:8px 12px}
+.ex-rango{display:flex;flex-wrap:wrap;gap:6px}
+.ex-rango button.on,.ex-chip.on{background:var(--acento);border-color:var(--acento);color:#141413;font-weight:600}
+.ex-chips{display:flex;flex-wrap:wrap;gap:6px}
+.ex-chip{display:inline-flex;align-items:center;gap:6px}
+.ex-chip i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.ex-resumen{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:13px;color:var(--color-fg-muted)}
+.ex-resumen b{color:var(--color-fg);font-size:16px;font-weight:600}
+.ex-tabla th{padding:0}
+.ex-tabla th button{all:unset;cursor:pointer;display:block;padding:9px 10px;width:100%;box-sizing:border-box;text-align:inherit;font-weight:600;color:var(--color-fg-muted);font-size:12px;white-space:nowrap}
+.ex-tabla th button.orden{color:var(--color-fg)}
+.ex-tabla th button[data-dir]:not([data-dir=""])::after{content:" " attr(data-dir);color:var(--acento)}
+.ex-tabla th.izq,.ex-tabla td.izq{text-align:left}
+.ex-tabla td.ex-nombre{color:var(--acento);font-weight:500;max-width:280px;overflow:hidden;text-overflow:ellipsis}
+.ex-tabla td.ex-tipo{color:var(--color-fg-muted);text-transform:capitalize}
+.ex-fila{cursor:pointer}.ex-fila:hover td{background:#302F2C}.ex-fila.abierta td{background:#33322E}
+.ex-punto{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px}
+.ex-vacio{text-align:center!important;color:var(--color-fg-muted);padding:24px!important}
+.ex-detalle td{background:#262523;white-space:normal}
+.ex-det{display:grid;grid-template-columns:minmax(260px,2fr) minmax(220px,1fr);gap:24px;padding:8px 4px;text-align:left}
+.ex-zbar{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:8px 0 6px;background:#3D3C38}
+.ex-zley{font-size:12px;color:var(--color-fg-muted)}
+.ex-datos{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0;font-size:13px}
+.ex-datos dt{color:var(--color-fg-muted)}.ex-datos dd{margin:0}
+.ex-pag{display:flex;align-items:center;justify-content:center;gap:14px;font-size:13px;color:var(--color-fg-muted)}
+.ex-pag button:disabled{opacity:.4;cursor:default}
+@media (max-width:700px){.ex-det{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
-<div class="sp-top">Fieldwork Consultores <small>· privado</small></div>
+<div class="sp-top"><button id="menu-btn" type="button" aria-label="Abrir menú" hidden>☰</button>Fieldwork Consultores <small>· privado</small></div>
+<div class="layout">
+<nav id="sidebar" aria-label="Secciones" hidden>
+  <div class="nav-tit">Dashboard</div>
+  <a href="#resumen"><span class="ico">◎</span>Resumen</a>
+  <a href="#tradicionales"><span class="ico">▤</span>Volumen</a>
+  <a href="#distancia"><span class="ico">↗</span>Distancia y desnivel</a>
+  <a href="#aerobica"><span class="ico">♥</span>Capacidad aeróbica</a>
+  <a href="#anaerobica"><span class="ico">⚡</span>Anaeróbica e intensidad</a>
+  <a href="#escalada"><span class="ico">▲</span>Escalada</a>
+  <a href="#general"><span class="ico">☾</span>Carga y recuperación</a>
+  <hr>
+  <div class="nav-tit">Explorar</div>
+  <a href="#actividades"><span class="ico">⌕</span>Buscador de actividades</a>
+</nav>
 <main>
 <section id="login">
   <h1>Mi rendimiento deportivo</h1>
@@ -192,6 +260,29 @@ a{color:var(--acento)}
   </div>
 </section>
 
+<section class="sp-sec" id="actividades">
+  <h2>Buscador de actividades</h2>
+  <p class="sp-sub">Busca, filtra y ordena todas tus sesiones. Haz clic en un encabezado para ordenar y en una fila para ver el detalle.</p>
+  <div class="ex-filtros">
+    <input type="search" id="ex-q" placeholder="Buscar por nombre, deporte o tipo…" aria-label="Buscar actividades">
+    <label>Desde<input type="date" id="ex-desde"></label>
+    <label>Hasta<input type="date" id="ex-hasta"></label>
+    <label>Distancia mín. (km)<input type="number" id="ex-dmin" min="0" step="0.5"></label>
+    <label>Desnivel mín. (m)<input type="number" id="ex-emin" min="0" step="50"></label>
+    <label>Duración mín. (min)<input type="number" id="ex-tmin" min="0" step="5"></label>
+    <button type="button" class="ex-btn" id="ex-limpiar">Limpiar filtros</button>
+    <button type="button" class="ex-btn" id="ex-csv">⤓ Descargar CSV</button>
+  </div>
+  <div class="ex-rango">
+    <button type="button" data-rango="7">7 días</button><button type="button" data-rango="30">30 días</button><button type="button" data-rango="90">90 días</button>
+    <button type="button" data-rango="anio">Este año</button><button type="button" data-rango="365">12 meses</button><button type="button" data-rango="todo">Todo</button>
+  </div>
+  <div class="ex-chips" id="ex-deportes"></div>
+  <div class="ex-resumen" id="ex-resumen"></div>
+  <div class="sp-tablewrap"><table class="sp-table ex-tabla" id="ex-tabla"><thead></thead><tbody></tbody></table></div>
+  <div class="ex-pag" id="ex-pag"></div>
+</section>
+
 <details class="sp-details">
   <summary>Definiciones de las métricas</summary>
   <dl>
@@ -205,6 +296,7 @@ a{color:var(--acento)}
 </details>
 </div>
 </main>
+</div>
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
 <script src="app.js"></script>
 </body>
