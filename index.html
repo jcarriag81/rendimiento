@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="dark">
+<title>Mi rendimiento deportivo</title>
+<style>
+:root{
+  --color-fg:#F0EEE6; --color-fg-muted:#A6A39A; --color-bg:#1F1E1D; --color-panel:#2B2A27; --color-border-line:#3D3C38;
+  --color-ok:#7FB77E; --color-warn:#E0B252; --color-bad:#E5736B; --acento:#D97757;
+  --font-sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; --font-serif:Georgia,"Times New Roman",serif;
+  --fs-caption:12px; --fs-body:14px; --fs-heading:20px; --fs-title:30px;
+  --gap-xs:4px; --gap-sm:8px; --gap-md:14px; --gap-lg:20px; --gap-xl:36px; --radius:10px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:var(--font-sans);font-size:var(--fs-body)}
+.sp-top{background:#141413;color:var(--color-fg);border-bottom:1px solid var(--color-border-line);padding:14px 20px;font-weight:600;letter-spacing:.02em}
+.sp-top small{font-weight:400;opacity:.8;margin-left:8px}
+main{max-width:1180px;margin:0 auto;padding:24px 20px 60px}
+#login{max-width:360px;margin:12vh auto;background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--radius);padding:28px}
+#login h1{font-family:var(--font-serif);font-weight:400;margin:0 0 6px;font-size:26px}
+#login p{color:var(--color-fg-muted);margin:0 0 18px}
+#login input{width:100%;padding:10px 12px;border:1px solid var(--color-border-line);border-radius:8px;font-size:15px;background:#1F1E1D;color:var(--color-fg)}
+#login button{margin-top:12px;width:100%;padding:10px;border:0;border-radius:8px;background:var(--acento);color:#141413;font-weight:600;font-size:15px;cursor:pointer}
+#login-msg{min-height:18px;margin-top:10px;color:var(--color-bad);font-size:var(--fs-caption)}
+.sp-wrap{display:flex;flex-direction:column;gap:var(--gap-xl)}
+.sp-title{font-family:var(--font-serif);font-weight:400;font-size:var(--fs-title);margin:0}
+.sp-lead{margin:var(--gap-sm) 0 0;max-width:72ch;line-height:1.5}
+.sp-sub{color:var(--color-fg-muted);font-size:var(--fs-caption);margin:0}
+.sp-sec{display:flex;flex-direction:column;gap:var(--gap-md)}
+.sp-sec h2{font-size:var(--fs-heading);font-weight:600;margin:0;color:var(--color-fg)}
+.sp-sec h3{font-size:var(--fs-body);font-weight:600;margin:0 0 var(--gap-xs)}
+.sp-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:var(--gap-md)}
+.sp-card{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--radius);padding:var(--gap-lg);display:flex;flex-direction:column;gap:var(--gap-xs)}
+.sp-lab{font-size:var(--fs-caption);color:var(--color-fg-muted)}
+.sp-big{font-family:var(--font-serif);font-size:var(--fs-title);font-variant-numeric:tabular-nums}
+.sp-unit{font-size:var(--fs-body);color:var(--color-fg-muted);margin-left:4px;font-family:var(--font-sans)}
+.sp-chg{font-size:var(--fs-caption);font-variant-numeric:tabular-nums;color:var(--color-fg-muted)}
+.sp-good{color:var(--color-ok)}.sp-bad{color:var(--color-bad)}.sp-warn{color:var(--color-warn)}
+.sp-grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:var(--gap-lg)}
+.sp-chart{position:relative;min-height:220px;width:100%}
+.sp-chart svg text{fill:var(--color-fg-muted);font-size:12px}
+.sp-chart svg text.tot{fill:var(--color-fg);font-size:11px}
+.sp-chart .ax .tick line{stroke:#34332F}.sp-chart .ax .domain{stroke:#55534D}
+.sp-chart line.ref{stroke:#7A776F;stroke-dasharray:4 3}
+.sp-tip{position:absolute;pointer-events:none;background:#30302D;color:var(--color-fg);border:1px solid #4A4944;box-shadow:0 6px 18px rgba(0,0,0,.45);border-radius:8px;padding:6px 8px;font-size:var(--fs-caption);white-space:nowrap;z-index:5}
+.sp-legend{display:flex;flex-wrap:wrap;align-items:center;gap:var(--gap-sm) var(--gap-md);font-size:var(--fs-caption);color:var(--color-fg-muted);margin-bottom:var(--gap-xs)}
+.sp-legend span{display:inline-flex;align-items:center;gap:4px}
+.sp-legend i{width:10px;height:10px;border-radius:2px;display:inline-block}
+.sp-legend select{padding:4px 8px;border:1px solid var(--color-border-line);border-radius:6px;background:var(--color-panel);color:var(--color-fg)}
+.sp-tablewrap{overflow-x:auto}
+.sp-table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;background:var(--color-panel)}
+.sp-table th,.sp-table td{padding:7px 10px;border-bottom:1px solid var(--color-border-line);text-align:right;white-space:nowrap}
+.sp-table th:first-child,.sp-table td:first-child{text-align:left}
+.sp-table th{font-weight:600;color:var(--color-fg-muted);font-size:var(--fs-caption)}
+.sp-table tr.sp-total td{font-weight:600}
+.sp-note{font-size:var(--fs-caption);color:var(--color-fg-muted);margin:0;line-height:1.5}
+a{color:var(--acento)}
+.sp-details summary{cursor:pointer;color:var(--color-fg-muted);font-size:var(--fs-caption)}
+.sp-details dl{font-size:var(--fs-caption);line-height:1.5}
+.sp-details dt{font-weight:600;margin-top:var(--gap-sm)}
+.sp-details dd{margin:0;color:var(--color-fg-muted)}
+</style>
+</head>
+<body>
+<div class="sp-top">Fieldwork Consultores <small>· privado</small></div>
+<main>
+<section id="login">
+  <h1>Mi rendimiento deportivo</h1>
+  <p>Página privada. Ingresa la contraseña para ver los datos.</p>
+  <form id="login-form" autocomplete="off">
+    <input id="pass" type="password" placeholder="Contraseña" autofocus required>
+    <button type="submit">Entrar</button>
+  </form>
+  <div id="login-msg" role="status"></div>
+</section>
+
+<div id="app" class="sp-wrap" hidden>
+<header id="resumen">
+  <h1 class="sp-title">Mi rendimiento deportivo</h1>
+  <p class="sp-lead">En los últimos 28 días entrenaste <b data-draw="t-horas">—</b> h en <b data-draw="t-ses">—</b> sesiones (<span data-draw="t-var">—</span> % frente a los 28 días previos). Tu carga de los últimos 7 días equivale a <b data-draw="t-acwr">—</b> veces tu media semanal del último mes y tu VFC semanal está en <b data-draw="t-vfc">—</b> ms.</p>
+  <p class="sp-sub">Datos de Garmin Connect al <span data-draw="t-fecha">—</span> · publicado <span data-generado></span>.</p>
+</header>
+
+<section class="sp-sec" id="tradicionales">
+  <h2>1. Volumen y métricas tradicionales</h2>
+  <p class="sp-sub">Últimos 28 días, comparados con los 28 días previos</p>
+  <div class="sp-cards">
+    <div class="sp-card"><span class="sp-lab">Horas de entrenamiento</span><span class="sp-big"><span data-draw="k-horas">—</span><span class="sp-unit">h</span></span><span class="sp-chg" data-draw="k-horas-var">—</span></div>
+    <div class="sp-card"><span class="sp-lab">Sesiones</span><span class="sp-big" data-draw="k-ses">—</span><span class="sp-chg" data-draw="k-ses-var">—</span></div>
+    <div class="sp-card"><span class="sp-lab">Distancia</span><span class="sp-big"><span data-draw="k-km">—</span><span class="sp-unit">km</span></span><span class="sp-chg" data-draw="k-km-var">—</span></div>
+    <div class="sp-card"><span class="sp-lab">Desnivel positivo</span><span class="sp-big"><span data-draw="k-des">—</span><span class="sp-unit">m</span></span><span class="sp-chg" data-draw="k-des-var">—</span></div>
+  </div>
+  <div>
+    <h3>Horas por semana y deporte, últimas 52 semanas</h3>
+    <div class="sp-legend" data-draw="leg-sport"></div>
+    <div class="sp-chart" data-draw="semanal"></div>
+  </div>
+  <div>
+    <h3>Resumen por deporte, últimos 12 meses</h3>
+    <div class="sp-tablewrap"><table class="sp-table">
+      <thead><tr><th>Deporte</th><th>Sesiones</th><th>Horas</th><th>Km</th><th>Desnivel (m)</th><th>FC media</th><th>TE aeróbico</th><th>TE anaeróbico</th></tr></thead>
+      <tbody data-draw="tabla"></tbody>
+    </table></div>
+    <p class="sp-note">En escalada el reloj no mide grados ni rutas: sus métricas reflejan solo tiempo y frecuencia cardíaca.</p>
+  </div>
+</section>
+
+<section class="sp-sec" id="distancia">
+  <h2>Distancia y desnivel</h2>
+  <p class="sp-sub">Todas las actividades excepto escalada. Año <span data-draw="ytd-anio">—</span> hasta la fecha, comparado con el mismo período del año anterior</p>
+  <div class="sp-cards">
+    <div class="sp-card"><span class="sp-lab">Distancia en el año</span><span class="sp-big"><span data-draw="k-ytd-km">—</span><span class="sp-unit">km</span></span><span class="sp-chg" data-draw="k-ytd-km-var">—</span></div>
+    <div class="sp-card"><span class="sp-lab">Desnivel positivo en el año</span><span class="sp-big"><span data-draw="k-ytd-des">—</span><span class="sp-unit">m</span></span><span class="sp-chg" data-draw="k-ytd-des-var">—</span></div>
+  </div>
+  <div>
+    <h3>Por deporte, en lo que va del año</h3>
+    <div class="sp-tablewrap"><table class="sp-table">
+      <thead><tr><th>Deporte</th><th>Sesiones</th><th>Km</th><th>Var. km</th><th>Desnivel (m)</th><th>Var. desnivel</th></tr></thead>
+      <tbody data-draw="tabla-ytd"></tbody>
+    </table></div>
+    <p class="sp-note">El esquí se separa en travesía (backcountry) y pista. La distancia en pista la mide el reloj durante las bajadas.</p>
+  </div>
+  <div class="sp-legend" data-draw="leg-anual"></div>
+  <div class="sp-grid2">
+    <div><h3>Kilómetros por año</h3><div class="sp-chart" data-draw="anual-km"></div></div>
+    <div><h3>Metros de desnivel positivo por año</h3><div class="sp-chart" data-draw="anual-des"></div></div>
+  </div>
+  <p class="sp-note">El último año está incompleto. Antes de 2017 solo hay registros de Strava.</p>
+</section>
+
+<section class="sp-sec" id="aerobica">
+  <h2>2. Capacidad aeróbica</h2>
+  <p class="sp-sub">Cuánto oxígeno puedes usar, tu resistencia de fondo y la eficiencia de tu corazón en reposo</p>
+  <div class="sp-cards">
+    <div class="sp-card"><span class="sp-lab">VO2máx (running), última medición</span><span class="sp-big"><span data-draw="k-vo2">—</span><span class="sp-unit">ml/kg/min</span></span><span class="sp-chg">medido el <span data-draw="k-vo2-f">—</span></span></div>
+    <div class="sp-card"><span class="sp-lab">Endurance score de Garmin</span><span class="sp-big" data-draw="k-end">—</span><span class="sp-chg">hace 90 días: <span data-draw="k-end-p">—</span></span></div>
+    <div class="sp-card"><span class="sp-lab">FC en reposo, media de 7 días</span><span class="sp-big"><span data-draw="k-fcr">—</span><span class="sp-unit">lpm</span></span><span class="sp-chg">hace un año: <span data-draw="k-fcr-p">—</span> lpm</span></div>
+  </div>
+  <div class="sp-grid2">
+    <div><h3>VO2máx estimado en running, todo el historial</h3><div class="sp-chart" data-draw="vo2"></div></div>
+    <div><h3>Endurance score (todas las disciplinas)</h3><div class="sp-chart" data-draw="endurance"></div></div>
+    <div><h3>FC en reposo, media móvil de 7 días, último año</h3><div class="sp-chart" data-draw="fcr"></div></div>
+  </div>
+  <p class="sp-note">El VO2máx solo se actualiza cuando corres con GPS y frecuencia cardíaca. El endurance score solo viene en la exportación completa de Garmin: se actualiza cuando cargas una exportación nueva.</p>
+</section>
+
+<section class="sp-sec" id="anaerobica">
+  <h2>3. Capacidad anaeróbica e intensidad</h2>
+  <p class="sp-sub">Cuánto trabajas en zonas altas y qué estímulo anaeróbico reciben tus sesiones</p>
+  <div class="sp-cards">
+    <div class="sp-card"><span class="sp-lab">Minutos en zonas 4–5, últimos 28 días</span><span class="sp-big"><span data-draw="k-z45">—</span><span class="sp-unit">min</span></span><span class="sp-chg" data-draw="k-z45-var">—</span></div>
+    <div class="sp-card"><span class="sp-lab">Sesiones con TE anaeróbico ≥ 2, últimos 28 días</span><span class="sp-big" data-draw="k-ana">—</span></div>
+    <div class="sp-card"><span class="sp-lab">Tiempo en zonas 1–2, últimos 28 días</span><span class="sp-big"><span data-draw="k-suave">—</span><span class="sp-unit">%</span></span><span class="sp-chg">referencia del modelo polarizado: cerca de 80 %</span></div>
+  </div>
+  <div class="sp-grid2">
+    <div><h3>Distribución del tiempo por zona de FC, por mes</h3><div class="sp-legend" data-draw="leg-zonas"></div><div class="sp-chart" data-draw="zonas"></div></div>
+    <div><h3>Training Effect medio por sesión, por mes</h3><div class="sp-legend" data-draw="leg-te"></div><div class="sp-chart" data-draw="te"></div></div>
+  </div>
+</section>
+
+<section class="sp-sec" id="escalada">
+  <h2>Escalada</h2>
+  <p class="sp-sub">Rutas y grados anotados a mano en escalada.csv</p>
+  <div class="sp-cards">
+    <div class="sp-card"><span class="sp-lab">Rutas, últimos 28 días</span><span class="sp-big" data-draw="k-esc-rutas">—</span><span class="sp-chg">en <span data-draw="k-esc-ses">—</span> sesiones anotadas</span></div>
+    <div class="sp-card"><span class="sp-lab">Grado máximo encadenado en ruta, últimos 90 días</span><span class="sp-big" data-draw="k-esc-enc">—</span><span class="sp-chg">máximo intentado: <span data-draw="k-esc-int">—</span></span></div>
+    <div class="sp-card"><span class="sp-lab">Grado máximo encadenado en boulder, últimos 90 días</span><span class="sp-big" data-draw="k-esc-benc">—</span></div>
+  </div>
+  <div class="sp-grid2">
+    <div><h3>Rutas por mes, últimos 12 meses</h3><div class="sp-chart" data-draw="esc-mes"></div></div>
+    <div><h3>Grado máximo por sesión</h3>
+      <div class="sp-legend"><label for="esc-tipo">Tipo:</label> <select id="esc-tipo"><option value="ruta">Rutas</option><option value="boulder">Boulder</option></select></div>
+      <div class="sp-legend" data-draw="leg-grados"></div><div class="sp-chart" data-draw="esc-grados"></div></div>
+  </div>
+</section>
+
+<section class="sp-sec" id="general">
+  <h2>4. Capacidad física general y recuperación</h2>
+  <p class="sp-sub">Equilibrio entre carga y recuperación al día más reciente</p>
+  <div class="sp-cards">
+    <div class="sp-card"><span class="sp-lab">Carga 7 días / media semanal de 28 días (ACWR)</span><span class="sp-big" data-draw="k-acwr">—</span><span class="sp-chg">rango óptimo 0,8–1,5</span></div>
+    <div class="sp-card"><span class="sp-lab">VFC, media semanal</span><span class="sp-big"><span data-draw="k-vfc">—</span><span class="sp-unit">ms</span></span><span class="sp-chg">hace 28 días: <span data-draw="k-vfc-p">—</span> ms</span></div>
+    <div class="sp-card"><span class="sp-lab">Puntaje de sueño, media de 7 días</span><span class="sp-big" data-draw="k-sueno">—</span></div>
+    <div class="sp-card"><span class="sp-lab">Edad física (fitness age de Garmin)</span><span class="sp-big"><span data-draw="k-edad">—</span><span class="sp-unit">años</span></span></div>
+  </div>
+  <div class="sp-grid2">
+    <div><h3>Carga de 7 días vs. media semanal de 28 días, último año</h3><div class="sp-legend" data-draw="leg-carga"></div><div class="sp-chart" data-draw="carga"></div></div>
+    <div><h3>VFC semanal y puntaje de sueño (media de 7 días), último año</h3><div class="sp-legend" data-draw="leg-vfc"></div><div class="sp-chart" data-draw="vfc"></div></div>
+  </div>
+</section>
+
+<details class="sp-details">
+  <summary>Definiciones de las métricas</summary>
+  <dl>
+    <dt>Training Effect (TE) aeróbico y anaeróbico</dt><dd>Escala de 0 a 5 que Garmin calcula para cada sesión. Sobre 2 indica que la sesión mantuvo esa capacidad; sobre 3, que la mejoró.</dd>
+    <dt>Zonas de frecuencia cardíaca</dt><dd>Zonas 1–2: trabajo suave, de base aeróbica. Zona 3: ritmo sostenido. Zonas 4–5: umbral y trabajo anaeróbico.</dd>
+    <dt>Carga y ACWR</dt><dd>Suma de la carga que Garmin asigna a cada sesión: la de los últimos 7 días frente al promedio semanal de los últimos 28. Bajo 0,8 entrenas por debajo de tu costumbre; sobre 1,5, un aumento brusco con más riesgo de lesión.</dd>
+    <dt>VFC</dt><dd>Variabilidad de la frecuencia cardíaca medida durante la noche. Valores sobre tu línea base suelen indicar buena recuperación.</dd>
+    <dt>Endurance score</dt><dd>Puntaje de Garmin que estima tu resistencia combinando el VO2máx con la carga de todas tus disciplinas.</dd>
+    <dt>Grados de escalada</dt><dd>Rutas en escala francesa y bloques en Fontainebleau; los grados YDS (5.11a) y V (V4) se convierten automáticamente.</dd>
+  </dl>
+</details>
+</div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
