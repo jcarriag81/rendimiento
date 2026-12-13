@@ -212,6 +212,20 @@ html{scroll-behavior:smooth} .sp-sec,header#resumen{scroll-margin-top:16px}
     <div><h3>Endurance score (todas las disciplinas)</h3><div class="sp-chart" data-draw="endurance"></div></div>
     <div><h3>FC en reposo, media móvil de 7 días, último año</h3><div class="sp-chart" data-draw="fcr"></div></div>
   </div>
+  <div id="fitness-freshness">
+    <h3>Fitness y Freshness</h3>
+    <p class="sp-sub">Calculado como en Strava a partir del Relative Effort de cada sesión. Fitness es tu carga sostenida de las últimas ~6 semanas; fatiga, la de la última semana; forma, la diferencia entre ambas.</p>
+    <div class="sp-cards" style="margin-top:10px">
+      <div class="sp-card"><span class="sp-lab">Fitness</span><span class="sp-big" data-draw="k-fit">—</span><span class="sp-chg" data-draw="k-fit-p">—</span></div>
+      <div class="sp-card"><span class="sp-lab">Fatiga</span><span class="sp-big" data-draw="k-fat">—</span><span class="sp-chg">carga de los últimos ~7 días</span></div>
+      <div class="sp-card"><span class="sp-lab">Forma (freshness)</span><span class="sp-big" data-draw="k-form">—</span><span class="sp-chg" data-draw="k-form-txt">—</span></div>
+    </div>
+    <div class="sp-legend" style="margin-top:12px"><label for="forma-rango">Período:</label> <select id="forma-rango"><option value="90">3 meses</option><option value="180" selected>6 meses</option><option value="365">12 meses</option><option value="730">2 años</option></select></div>
+    <div class="sp-legend" data-draw="leg-forma"></div>
+    <div class="sp-chart" data-draw="forma-ff" style="min-height:240px"></div>
+    <h3 style="margin-top:8px">Forma</h3>
+    <div class="sp-chart" data-draw="forma-form" style="min-height:170px"></div>
+  </div>
   <p class="sp-note">El VO2máx solo se actualiza cuando corres con GPS y frecuencia cardíaca. El endurance score solo viene en la exportación completa de Garmin: se actualiza cuando cargas una exportación nueva.</p>
 </section>
 
@@ -290,6 +304,7 @@ html{scroll-behavior:smooth} .sp-sec,header#resumen{scroll-margin-top:16px}
     <dt>Zonas de frecuencia cardíaca</dt><dd>Zonas 1–2: trabajo suave, de base aeróbica. Zona 3: ritmo sostenido. Zonas 4–5: umbral y trabajo anaeróbico.</dd>
     <dt>Carga y ACWR</dt><dd>Suma de la carga que Garmin asigna a cada sesión: la de los últimos 7 días frente al promedio semanal de los últimos 28. Bajo 0,8 entrenas por debajo de tu costumbre; sobre 1,5, un aumento brusco con más riesgo de lesión.</dd>
     <dt>VFC</dt><dd>Variabilidad de la frecuencia cardíaca medida durante la noche. Valores sobre tu línea base suelen indicar buena recuperación.</dd>
+    <dt>Fitness, fatiga y forma</dt><dd>Mismo método que el gráfico Fitness &amp; Freshness de Strava: el Relative Effort diario promediado de forma exponencial en 42 días (fitness) y 7 días (fatiga). Forma = fitness − fatiga. Referencias habituales: entre −10 y −30, carga productiva; bajo −30, riesgo de sobrecarga; sobre +5, fresco para competir; sobre +25, empiezas a perder forma. Las sesiones sin frecuencia cardíaca no suman, igual que en Strava.</dd>
     <dt>Endurance score</dt><dd>Puntaje de Garmin que estima tu resistencia combinando el VO2máx con la carga de todas tus disciplinas.</dd>
     <dt>Grados de escalada</dt><dd>Rutas en escala francesa y bloques en Fontainebleau; los grados YDS (5.11a) y V (V4) se convierten automáticamente.</dd>
   </dl>

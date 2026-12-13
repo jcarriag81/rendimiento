@@ -305,6 +305,23 @@ dash.calc('escalada_mes', {inputs: ['escalada', 'diario'], fn: (escalada, diario
   });
 }});
 
+
+// Fitness & Freshness (como Strava): promedios exponenciales del Relative Effort diario
+dash.calc('forma', {inputs: ['actividades', 'diario'], fn: (actividades, diario) => {
+  const fin = finDe(diario); if (!fin) return [];
+  const carga = d3.rollup(actividades.filter(r => num(r.esfuerzo_rel) !== null), v => d3.sum(v, r => n0(r.esfuerzo_rel)), r => r.fecha);
+  if (!carga.size) return [];
+  const ini = F(d3.min([...carga.keys()])), f = F(fin);
+  let ctl = 0, atl = 0;
+  const out = [];
+  d3.utcDay.range(ini, d3.utcDay.offset(f, 1)).forEach(d => {
+    const k = FK(d), c = carga.get(k) || 0;
+    ctl += (c - ctl) / 42; atl += (c - atl) / 7;
+    out.push({fecha: k, esfuerzo: c, fitness: r1(ctl), fatiga: r1(atl), forma: r1(ctl - atl)});
+  });
+  return out;
+}});
+
 // ------------------------------------------------------------ dibujos
 const one = id => { const d = dash.data(id); return d.data && d.data.length ? d.data[0] : null; };
 const txt = (name, id, field, fmt) => dash.draw(name, el => { const r = one(id); SP.put(el, r && r[field] !== null && r[field] !== undefined ? fmt(r[field]) : null); });
@@ -382,6 +399,32 @@ const desde1a = () => { const m = finDe(DATA.diario || []); return m ? FK(d3.utc
 dash.draw('vo2', el => SP.line(el, [{name: 'VO2máx', color: SP.col(0), points: dser('vo2_running'), dots: true}], {label: 'VO2máx estimado en running', xFmt: SP.tf('%Y'), unit: ' ml/kg/min'}));
 dash.draw('endurance', el => SP.line(el, [{name: 'Endurance score', color: SP.col(1), points: dser('endurance_score')}], {label: 'Endurance score', xFmt: SP.tf('%b %y')}));
 dash.draw('fcr', el => SP.line(el, [{name: 'FC reposo (7 d)', color: SP.col(2), points: (dash.data('serie').data || []).filter(r => r.fcr7 !== null).map(r => ({x: SP.P(r.fecha), y: r.fcr7}))}], {label: 'FC en reposo, media de 7 días', unit: ' lpm'}));
+
+
+// Fitness & Freshness
+const formaFila = (diasAtras) => { const d = dash.data('forma').data || []; return d.length ? d[Math.max(0, d.length - 1 - (diasAtras || 0))] : null; };
+const formaEstado = v => v === null ? '' : v > 25 ? 'muy descansado (pérdida de forma)' : v > 5 ? 'fresco' : v >= -10 ? 'zona neutra' : v >= -30 ? 'cargando: zona productiva' : 'sobrecarga: riesgo alto';
+dash.draw('k-fit', el => { const r = formaFila(); SP.put(el, r ? SP.f0(r.fitness) : null); });
+dash.draw('k-fit-p', el => { const r = formaFila(), p = formaFila(42); el.classList.remove('sp-good', 'sp-bad');
+  if (!r || !p) return SP.put(el, null);
+  const dlt = r.fitness - p.fitness; el.textContent = `${dlt >= 0 ? '+' : ''}${SP.f0(dlt)} vs. hace 6 semanas (${SP.f0(p.fitness)})`;
+  if (Math.round(dlt) !== 0) el.classList.add(dlt > 0 ? 'sp-good' : 'sp-bad'); });
+dash.draw('k-fat', el => { const r = formaFila(); SP.put(el, r ? SP.f0(r.fatiga) : null); });
+dash.draw('k-form', el => { const r = formaFila(); el.classList.remove('sp-good', 'sp-warn', 'sp-bad');
+  if (!r) return SP.put(el, null);
+  el.textContent = (r.forma > 0 ? '+' : '') + SP.f0(r.forma);
+  el.classList.add(r.forma < -30 ? 'sp-bad' : r.forma > 25 ? 'sp-warn' : 'sp-good'); });
+dash.draw('k-form-txt', el => { const r = formaFila(); SP.put(el, r ? formaEstado(r.forma) : null); });
+const formaRango = () => { const s = document.querySelector('#forma-rango'); return s ? +s.value : 180; };
+const formaSerie = () => { const d = dash.data('forma').data || []; return d.slice(-formaRango()); };
+dash.draw('leg-forma', el => SP.legend(el, [['Fitness (42 días)', SP.col(1)], ['Fatiga (7 días)', SP.col(2)]]));
+dash.draw('forma-ff', el => { const d = formaSerie();
+  SP.line(el, [{name: 'Fitness', color: SP.col(1), points: d.map(r => ({x: SP.P(r.fecha), y: r.fitness}))},
+               {name: 'Fatiga', color: SP.col(2), points: d.map(r => ({x: SP.P(r.fecha), y: r.fatiga}))}],
+    {zero: true, label: 'Fitness y fatiga calculados con el Relative Effort de Strava', h: 240}); });
+dash.draw('forma-form', el => { const d = formaSerie();
+  SP.line(el, [{name: 'Forma', color: SP.col(0), points: d.map(r => ({x: SP.P(r.fecha), y: r.forma}))}],
+    {refs: [0], label: 'Forma: fitness menos fatiga', h: 170}); });
 
 // Anaeróbica
 txt('k-z45', 'kpi28', 'min_z45', SP.f0);
@@ -672,6 +715,7 @@ function arrancar(datos) {
   iniciarExplorador();
   let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(dibujar, 150); });
   const s = document.getElementById('esc-tipo'); if (s) s.addEventListener('change', () => redibujar('esc-grados'));
+  const fr = document.getElementById('forma-rango'); if (fr) fr.addEventListener('change', () => { redibujar('forma-ff'); redibujar('forma-form'); });
 }
 window.addEventListener('DOMContentLoaded', () => {
   const form = document.getElementById('login-form'), msg = document.getElementById('login-msg');
